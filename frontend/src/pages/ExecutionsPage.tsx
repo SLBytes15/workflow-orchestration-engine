@@ -19,6 +19,7 @@ import {
   isValidExecutionId,
   matchesExecutionFilters,
   applyRealtimeExecutionUpdate,
+  needsRealtimeExecutionIngestion,
   insertIngestedExecution,
   formatPercentage,
   formatDuration,
@@ -138,6 +139,7 @@ function ExecutionsPage({
   const historyRequestId = useRef(0)
   const summaryRequestId = useRef(0)
   const detailsRequestId = useRef(0)
+  const executionsRef = useRef<WorkflowExecution[]>([])
   const drawerRef = useRef<HTMLElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
   const triggerButtonRef = useRef<HTMLElement | null>(null)
@@ -166,6 +168,10 @@ function ExecutionsPage({
       searchExecutionId: debouncedSearch,
     }
   }, [selectedWorkflowId, statusFilter, fromDate, toDate, debouncedSearch])
+
+  useEffect(() => {
+    executionsRef.current = executions
+  }, [executions])
 
   // Load workflow names for filter dropdown and table resolution
   useEffect(() => {
@@ -436,14 +442,16 @@ function ExecutionsPage({
         }
 
         const eventExecutionId = event.data.executionId
-        let exists = false
+        const needsIngestion = needsRealtimeExecutionIngestion(
+          executionsRef.current,
+          eventExecutionId,
+        )
 
         setExecutions((current) => {
-          const { updatedList, wasFound } = applyRealtimeExecutionUpdate(
+          const { updatedList } = applyRealtimeExecutionUpdate(
             current,
             event,
           )
-          exists = wasFound
           return updatedList
         })
 
@@ -461,7 +469,7 @@ function ExecutionsPage({
           }
         })
 
-        if (!exists) {
+        if (needsIngestion) {
           if (
             currentFilters.statusFilter &&
             event.data.status !== currentFilters.statusFilter
