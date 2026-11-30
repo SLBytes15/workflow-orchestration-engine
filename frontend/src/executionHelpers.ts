@@ -121,6 +121,15 @@ export function applyRealtimeExecutionUpdate(
   return { updatedList, wasFound }
 }
 
+export function needsRealtimeExecutionIngestion(
+  current: WorkflowExecution[],
+  executionId: string,
+): boolean {
+  return !current.some(
+    (execution) => (execution.id ?? execution._id) === executionId,
+  )
+}
+
 export function insertIngestedExecution(
   current: WorkflowExecution[],
   record: WorkflowExecution,

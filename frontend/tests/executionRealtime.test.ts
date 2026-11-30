@@ -8,6 +8,7 @@ import {
 import {
   matchesExecutionFilters,
   applyRealtimeExecutionUpdate,
+  needsRealtimeExecutionIngestion,
   insertIngestedExecution,
 } from "../src/executionHelpers";
 import type { WorkflowExecution } from "../src/api/executionApi";
@@ -279,6 +280,22 @@ describe("execution real-time helper functions", () => {
       const result = applyRealtimeExecutionUpdate(list, event);
       assert.equal(result.wasFound, false);
       assert.equal(result.updatedList, list);
+    });
+  });
+
+  describe("needsRealtimeExecutionIngestion", () => {
+    it("does not ingest an execution that is already displayed", () => {
+      assert.equal(
+        needsRealtimeExecutionIngestion([sampleExec1, sampleExec2], "exec-1"),
+        false,
+      );
+    });
+
+    it("ingests an execution that is not displayed", () => {
+      assert.equal(
+        needsRealtimeExecutionIngestion([sampleExec1], "exec-unseen"),
+        true,
+      );
     });
   });
 
